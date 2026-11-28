@@ -1,0 +1,58 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: radial-gradient(circle at 30% 10%, #2b2140, #121018 70%);
+  color: #eee; display: flex; align-items: center; justify-content: center;
+}
+.card {
+  width: min(420px, 92vw); background: #1d1a26; border: 1px solid #3a3350;
+  border-radius: 14px; padding: 28px; box-shadow: 0 20px 60px #0008;
+}
+h1 { margin: 0; font-size: 2rem; letter-spacing: .5px; }
+h1 span { color: #f2c14e; }
+.sub { margin: 4px 0 22px; color: #a99fc4; }
+label { display: block; margin: 14px 0 6px; font-size: .9rem; color: #cfc7e6; }
+label small { color: #8a80a6; }
+input[type=text], input:not([type]), input[type=password] {
+  width: 100%; margin-top: 6px; padding: 10px 12px; border-radius: 8px;
+  border: 1px solid #3a3350; background: #14121b; color: #fff; font-size: 1rem;
+}
+#romBox { margin-top: 18px; padding: 14px; border: 1px dashed #4a4166; border-radius: 10px; }
+#romStatus { margin: 0 0 8px; }
+.file input { display: block; margin-top: 8px; color: #cfc7e6; }
+.hint { font-size: .8rem; color: #8a80a6; margin: 8px 0 0; }
+button {
+  margin-top: 20px; width: 100%; padding: 12px; border: 0; border-radius: 10px;
+  background: #f2c14e; color: #1d1a26; font-weight: 700; font-size: 1rem; cursor: pointer;
+}
+button:disabled { opacity: .4; cursor: not-allowed; }
+button.small { width: auto; padding: 6px 12px; margin-top: 10px; font-size: .8rem; }
+.error { color: #ff7a7a; min-height: 1.2em; margin: 10px 0 0; }
+
+#gameView { display: flex; gap: 16px; width: 100%; height: 100%; padding: 12px; }
+#stage { position: relative; flex: 1; min-width: 0; }
+#game { width: 100%; height: 100%; }
+#overlay { position: fixed; pointer-events: none; z-index: 50; image-rendering: pixelated; }
+#side { width: 260px; flex-shrink: 0; overflow: auto; background: #1d1a26;
+  border: 1px solid #3a3350; border-radius: 12px; padding: 14px; }
+#side h2 { margin: 0 0 8px; font-size: 1rem; }
+#playerList { list-style: none; padding: 0; margin: 0 0 12px; }
+#playerList li { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: .9rem; }
+#playerList .dot { width: 10px; height: 10px; border-radius: 50%; }
+#playerList .where { margin-left: auto; color: #8a80a6; font-size: .75rem; }
+details { margin-top: 10px; }
+summary { cursor: pointer; color: #cfc7e6; font-size: .9rem; }
+pre { font-size: .72rem; white-space: pre-wrap; color: #b9f3c0; background: #0f0d14;
+  padding: 8px; border-radius: 6px; }
+#calib label { font-size: .78rem; }
+#calib input[type=range] { width: 100%; }
+#calib output { float: right; color: #f2c14e; }
+
+@media (max-width: 800px) {
+  #gameView { flex-direction: column; }
+  #side { width: 100%; max-height: 35vh; }
+}
+
+[hidden] { display: none !important; }
+#gate form button { margin-top: 14px; }

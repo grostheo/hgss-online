@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HGSS Online</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Verrou d'accès -->
+  <section id="gate" class="card">
+    <h1>HGSS <span>Online</span></h1>
+    <p class="sub">Accès privé.</p>
+    <form id="gateForm">
+      <label>Mot de passe <input id="gatePw" type="password" autocomplete="current-password" autofocus></label>
+      <button type="submit">Entrer</button>
+      <p id="gateError" class="error"></p>
+    </form>
+  </section>
+
+  <!-- Écran de connexion -->
+  <section id="lobby" class="card" hidden>
+    <h1>HGSS <span>Online</span></h1>
+    <p class="sub">Johto, à plusieurs.</p>
+
+    <label>Ton pseudo
+      <input id="name" maxlength="12" placeholder="Théo" autocomplete="off">
+    </label>
+    <label id="pwLabel">Mot de passe du monde <small id="pwHint">(si défini sur le serveur)</small>
+      <input id="password" type="password" autocomplete="off">
+    </label>
+
+    <div id="romBox">
+      <p id="romStatus">Aucune ROM enregistrée sur ce navigateur.</p>
+      <label class="file">Choisir ma ROM HeartGold / SoulSilver (.nds)
+        <input id="romFile" type="file" accept=".nds">
+      </label>
+      <p class="hint">La ROM reste sur ton PC : elle est gardée dans ton navigateur, jamais envoyée au serveur.</p>
+    </div>
+
+    <button id="play" disabled>Rejoindre le monde</button>
+    <p id="lobbyError" class="error"></p>
+  </section>
+
+  <!-- Jeu -->
+  <main id="gameView" hidden>
+    <div id="stage">
+      <div id="game"></div>
+      <canvas id="overlay"></canvas>
+    </div>
+
+    <aside id="side">
+      <h2>Joueurs</h2>
+      <ul id="playerList"></ul>
+
+      <details id="debug" open>
+        <summary>Diagnostic</summary>
+        <pre id="debugText">Démarrage…</pre>
+      </details>
+
+      <details id="calib">
+        <summary>Réglage de l'affichage</summary>
+        <p class="hint">À ajuster une fois si ton pote n'apparaît pas pile au bon endroit.</p>
+        <label>Taille d'une case (px DS) <input type="range" id="cTile" min="8" max="24" step="0.5"><output></output></label>
+        <label>Écrasement vertical <input type="range" id="cTileY" min="0.5" max="1.3" step="0.01"><output></output></label>
+        <label>Centre X (px DS) <input type="range" id="cAX" min="100" max="156" step="1"><output></output></label>
+        <label>Centre Y (px DS) <input type="range" id="cAY" min="70" max="130" step="1"><output></output></label>
+        <label><input type="checkbox" id="cGhost"> Me montrer moi-même (test d'alignement)</label>
+        <button id="cReset" class="small">Valeurs par défaut</button>
+      </details>
+    </aside>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="memory.js"></script>
+  <script src="sprite.js"></script>
+  <script>
+  (function () {
+    var HASH = '3f4b5a3d441ad0b36e60ee82e1abde371341f8f4a95eb1b34e160abf201ea490';
+    var gate = document.getElementById('gate'), lobby = document.getElementById('lobby');
+    function open() { gate.hidden = true; lobby.hidden = false; }
+    try { if (localStorage.getItem('hgss.gate') === HASH) open(); } catch (e) {}
+    async function sha(t) {
+      var b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+      return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+    }
+    document.getElementById('gateForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var h = await sha('hgss-online:' + document.getElementById('gatePw').value.trim().toLowerCase());
+      if (h === HASH) { try { localStorage.setItem('hgss.gate', HASH); } catch (err) {} open(); }
+      else document.getElementById('gateError').textContent = 'Mot de passe incorrect.';
+    });
+  })();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>
