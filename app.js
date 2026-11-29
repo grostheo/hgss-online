@@ -130,98 +130,37 @@
     const st = cleanState(state);
     if (st) setOtherState(o, st);
   }
+  /* P2P sans hôte : chaque navigateur se connecte directement à tous les autres du même
+     « code du monde » (Trystero, mise en relation via des relais publics). */
   const p2pNet = {
-    peer: null, status: 'connexion…', name: '', color: '#fff', room: 'johto', isHost: false, myId: null,
-    guests: new Map(), hostConn: null, last: null, gen: 0,
-    connect(name, code) {
+    room: null, me: null, status: 'connexion…', name: '', color: '#fff', peers: 0, last: null,
+    async connect(name, code) {
       this.name = name;
-      this.room = String(code || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 24) || 'johto';
-      this.tryHost();
-    },
-    opts() {
-      const o = { debug: 0 };
-      if (params.get('peerhost')) Object.assign(o, { host: params.get('peerhost'), port: Number(params.get('peerport') || 9000), path: '/', secure: false });
-      return o;
-    },
-    hostId() { return 'hgss-online-' + this.room + '-hote'; },
-    reset() {
-      this.gen++;
-      try { this.peer && this.peer.destroy(); } catch (e) {}
-      this.peer = null; this.isHost = false; this.hostConn = null; this.guests.clear();
-      others.clear(); renderList();
-    },
-    tryHost() {
-      this.reset();
-      const gen = this.gen, peer = new Peer(this.hostId(), this.opts());
-      this.peer = peer; this.status = 'connexion…';
-      peer.on('open', (id) => {
-        if (gen !== this.gen) return;
-        this.isHost = true; this.myId = id; this.color = colorFor(id);
-        this.status = 'connecté — tu héberges le monde';
+      const world = String(code || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 24) || 'johto';
+      let joinRoom;
+      try { ({ joinRoom } = await import('https://esm.run/trystero@0.27.0')); }
+      catch (e) { this.status = 'impossible de charger le module réseau'; console.error(e); return; }
+      const room = joinRoom({ appId: 'grostheo/hgss-online', identity: 'none', password: 'hgss-' + world }, 'monde-' + world);
+      this.room = room;
+      this.status = 'en attente de ton pote… (code « ' + world + ' »)';
+      room.getSelf().then((me) => { this.color = colorFor(me.userId || me.peerId || name); }).catch(() => {});
+      room.onPeerJoin(() => { this.peers++; this.status = 'connecté à ' + this.peers + ' joueur(s)'; });
+      room.onPeerLeave(() => { this.peers = Math.max(0, this.peers - 1);
+        this.status = this.peers ? 'connecté à ' + this.peers + ' joueur(s)' : 'en attente de ton pote… (code « ' + world + ' »)'; });
+      if (room.onError) room.onError((e) => console.warn('réseau', e));
+      this.me = room.makeUserState('joueur', { n: name, s: null });
+      this.me.onChange((val, ctx) => {
+        if (ctx.self) return;
+        const id = String(ctx.userId);
+        if (ctx.removed || !val) others.delete(id);
+        else upsert(id, val.n, val.s);
+        renderList();
       });
-      peer.on('connection', (conn) => this.onGuest(conn));
-      peer.on('error', (err) => {
-        if (gen !== this.gen) return;
-        if (err.type === 'unavailable-id') this.joinAsGuest();
-        else { this.status = 'problème réseau (' + err.type + ') — nouvel essai…'; setTimeout(() => gen === this.gen && this.tryHost(), 3000); }
-      });
-      peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
-    },
-    onGuest(conn) {
-      conn.on('open', () => {
-        this.guests.set(conn.peer, conn);
-        // le nouveau reçoit tout le monde (moi compris)
-        if (this.last) conn.send({ t: 'p', id: this.myId, name: this.name, state: this.last });
-        for (const [gid, g] of this.guests) if (gid !== conn.peer && g.lastState) conn.send({ t: 'p', id: gid, name: g.pname, state: g.lastState });
-      });
-      conn.on('data', (m) => {
-        if (!m || m.t !== 'state') return;
-        conn.pname = cleanName(m.name); conn.lastState = cleanState(m.s);
-        upsert(conn.peer, conn.pname, conn.lastState); renderList();
-        const relay = { t: 'p', id: conn.peer, name: conn.pname, state: conn.lastState };
-        for (const [gid, g] of this.guests) if (gid !== conn.peer && g.open) g.send(relay);
-      });
-      conn.on('close', () => {
-        this.guests.delete(conn.peer); others.delete(conn.peer); renderList();
-        for (const g of this.guests.values()) if (g.open) g.send({ t: 'leave', id: conn.peer });
-      });
-    },
-    joinAsGuest() {
-      this.reset();
-      const gen = this.gen, peer = new Peer(this.opts());
-      this.peer = peer;
-      const lost = () => {
-        if (gen !== this.gen) return;
-        this.gen++;
-        const g2 = this.gen;
-        this.status = 'l\'hôte est parti — reprise…';
-        setTimeout(() => { if (this.gen === g2) this.tryHost(); }, 300 + Math.random() * 1500);
-      };
-      peer.on('open', (id) => {
-        if (gen !== this.gen) return;
-        this.myId = id; this.color = colorFor(id);
-        const conn = peer.connect(this.hostId());
-        this.hostConn = conn;
-        conn.on('open', () => { this.status = 'connecté'; if (this.last) this.send(this.last); });
-        conn.on('data', (m) => {
-          if (!m) return;
-          if (m.t === 'p' && m.id !== this.myId) { upsert(String(m.id), m.name, m.state); renderList(); }
-          else if (m.t === 'leave') { others.delete(String(m.id)); renderList(); }
-        });
-        conn.on('close', lost);
-        setTimeout(() => { if (gen === this.gen && !conn.open) lost(); }, 10000);
-      });
-      peer.on('error', (err) => { if (gen === this.gen) { if (err.type === 'peer-unavailable') lost(); else this.status = 'problème réseau (' + err.type + ')'; } });
+      if (this.last) this.send(this.last);
     },
     send(payload) {
-      const st = cleanState(payload);
-      this.last = st;
-      if (this.isHost) {
-        const msg = { t: 'p', id: this.myId, name: this.name, state: st };
-        for (const g of this.guests.values()) if (g.open) g.send(msg);
-      } else if (this.hostConn && this.hostConn.open) {
-        this.hostConn.send({ t: 'state', name: this.name, s: st });
-      }
+      this.last = payload;
+      if (this.me) this.me.set({ n: this.name, s: cleanState(payload) }).catch(() => {});
     },
   };
   const net = MODE === 'p2p' ? p2pNet : wsNet;

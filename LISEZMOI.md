@@ -11,7 +11,7 @@ Johto à plusieurs, directement dans le navigateur. Projet perso.
 3. Choisis **ta** ROM HeartGold ou SoulSilver (.nds) depuis ton PC. Elle reste dans ton navigateur et n'est envoyée nulle part. Les fois suivantes, elle est déjà là.
 4. Clique sur **Rejoindre le monde**. Dès que vous êtes sur la même carte, vous vous voyez.
 
-Pas de serveur : vos deux navigateurs se connectent directement entre eux. Le premier arrivé « héberge » le monde, et si celui-là part, l'autre reprend la main tout seul.
+Pas de serveur : vos navigateurs se connectent directement entre eux (Trystero). Personne n'« héberge » : chacun peut arriver ou partir quand il veut.
 
 ## Si ça ne marche pas
 
@@ -23,7 +23,7 @@ Pas de serveur : vos deux navigateurs se connectent directement entre eux. Le pr
 ## Technique
 
 - `memory.js` retrouve la RAM de la DS dans l'émulateur, puis la structure du joueur (d'après la décompilation pret/pokeheartgold). Aucune adresse n'est codée en dur, donc toutes les langues de ROM marchent.
-- `app.js` gère l'émulateur (EmulatorJS), la lecture de la position, le réseau (PeerJS, en P2P) et le dessin des autres joueurs.
+- `app.js` gère l'émulateur (EmulatorJS), la lecture de la position, le réseau (Trystero, en P2P) et le dessin des autres joueurs.
 - `serveur/` : variante avec un serveur Node, pour un usage en local (`cd serveur && npm i && npm start`). Tests : `npm test`.
 
 Aucune ROM ni aucun fichier du jeu dans ce dépôt.
